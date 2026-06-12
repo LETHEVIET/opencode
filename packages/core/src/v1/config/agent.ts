@@ -12,6 +12,12 @@ const Color = Schema.Union([
 const AgentSchema = Schema.StructWithRest(
   Schema.Struct({
     model: Schema.optional(Schema.String),
+    small_model: Schema.optional(Schema.String).annotate({
+      description: "Small model to use for fast subagent tasks in the format of provider/model",
+    }),
+    advanced_model: Schema.optional(Schema.String).annotate({
+      description: "Advanced model to use for hard subagent tasks in the format of provider/model",
+    }),
     variant: Schema.optional(Schema.String).annotate({
       description: "Default model variant for this agent (applies only when using the agent's configured model).",
     }),
@@ -43,6 +49,8 @@ const AgentSchema = Schema.StructWithRest(
 const KNOWN_KEYS = new Set([
   "name",
   "model",
+  "small_model",
+  "advanced_model",
   "variant",
   "prompt",
   "description",

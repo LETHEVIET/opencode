@@ -1106,6 +1106,7 @@ export interface Interface {
     query: string[],
   ) => Effect.Effect<{ providerID: ProviderV2.ID; modelID: string } | undefined>
   readonly getSmallModel: (providerID: ProviderV2.ID) => Effect.Effect<Model | undefined>
+  readonly getAdvancedModel: (providerID: ProviderV2.ID) => Effect.Effect<Model | undefined>
   readonly defaultModel: () => Effect.Effect<{ providerID: ProviderV2.ID; modelID: ModelV2.ID }, DefaultModelError>
 }
 
@@ -1881,6 +1882,72 @@ export const layer = Layer.effect(
       return undefined
     })
 
+    const getAdvancedModel = Effect.fn("Provider.getAdvancedModel")(function* (providerID: ProviderV2.ID) {
+      const cfg = yield* config.get()
+
+      if (cfg.advanced_model) {
+        const parsed = parseModel(cfg.advanced_model)
+        return yield* getModel(parsed.providerID, parsed.modelID).pipe(
+          Effect.catchTag("ProviderModelNotFoundError", () => Effect.succeed(undefined)),
+        )
+      }
+
+      const s = yield* InstanceState.get(state)
+      const provider = s.providers[providerID]
+      if (!provider) return undefined
+
+      const defaultPriority = [
+        "claude-opus-4-8",
+        "claude-opus-4.8",
+        "claude-opus-4-7",
+        "claude-opus-4.7",
+        "claude-opus-4-6",
+        "claude-opus-4.6",
+        "4-8-opus",
+        "4.8-opus",
+        "4-7-opus",
+        "4.7-opus",
+        "4-6-opus",
+        "4.6-opus",
+        "claude-opus-4",
+        "claude-opus",
+        "gpt-5-pro",
+        "gemini-3-pro",
+      ]
+      const priority = providerID.startsWith("opencode")
+        ? ["gpt-5-pro", ...defaultPriority]
+        : providerID.startsWith("github-copilot")
+          ? ["claude-opus-4.8", "claude-opus-4.7", ...defaultPriority]
+          : defaultPriority
+      for (const item of priority) {
+        if (providerID === ProviderV2.ID.amazonBedrock) {
+          const crossRegionPrefixes = ["global.", "us.", "eu."]
+          const candidates = Object.keys(provider.models).filter((m) => m.includes(item))
+
+          const globalMatch = candidates.find((m) => m.startsWith("global."))
+          if (globalMatch) return provider.models[globalMatch]
+
+          const region = provider.options?.region
+          if (region) {
+            const regionPrefix = region.split("-")[0]
+            if (regionPrefix === "us" || regionPrefix === "eu") {
+              const regionalMatch = candidates.find((m) => m.startsWith(`${regionPrefix}.`))
+              if (regionalMatch) return provider.models[regionalMatch]
+            }
+          }
+
+          const unprefixed = candidates.find((m) => !crossRegionPrefixes.some((p) => m.startsWith(p)))
+          if (unprefixed) return provider.models[unprefixed]
+        } else {
+          for (const model of Object.keys(provider.models)) {
+            if (model.includes(item)) return provider.models[model]
+          }
+        }
+      }
+
+      return undefined
+    })
+
     const defaultModel = Effect.fn("Provider.defaultModel")(function* () {
       const cfg = yield* config.get()
       if (cfg.model) return parseModel(cfg.model)
@@ -1915,7 +1982,7 @@ export const layer = Layer.effect(
       }
     })
 
-    return Service.of({ list, getProvider, getModel, getLanguage, closest, getSmallModel, defaultModel })
+    return Service.of({ list, getProvider, getModel, getLanguage, closest, getSmallModel, getAdvancedModel, defaultModel })
   }),
 )
 

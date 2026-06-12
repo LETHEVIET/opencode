@@ -48,6 +48,18 @@ export const Info = Schema.Struct({
       providerID: ProviderV2.ID,
     }),
   ),
+  smallModel: Schema.optional(
+    Schema.Struct({
+      modelID: ModelV2.ID,
+      providerID: ProviderV2.ID,
+    }),
+  ),
+  advancedModel: Schema.optional(
+    Schema.Struct({
+      modelID: ModelV2.ID,
+      providerID: ProviderV2.ID,
+    }),
+  ),
   variant: Schema.optional(Schema.String),
   prompt: Schema.optional(Schema.String),
   options: Schema.Record(Schema.String, Schema.Unknown),
@@ -277,6 +289,8 @@ export const layer = Layer.effect(
               native: false,
             }
           if (value.model) item.model = Provider.parseModel(value.model)
+          if (value.small_model) item.smallModel = Provider.parseModel(value.small_model)
+          if (value.advanced_model) item.advancedModel = Provider.parseModel(value.advanced_model)
           item.variant = value.variant ?? item.variant
           item.prompt = value.prompt ?? item.prompt
           item.description = value.description ?? item.description

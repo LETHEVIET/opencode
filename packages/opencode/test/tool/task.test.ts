@@ -480,6 +480,141 @@ describe("tool.task", () => {
     }),
   )
 
+  it.instance(
+    "model_tier fast uses agent small_model when adaptive mode is enabled",
+    () =>
+      Effect.gen(function* () {
+        const { chat, assistant } = yield* seed()
+        const tool = yield* TaskTool
+        const def = yield* tool.init()
+        let seen: SessionPrompt.PromptInput | undefined
+        const promptOps = stubOps({ onPrompt: (input) => (seen = input) })
+
+        yield* def.execute(
+          {
+            description: "inspect bug",
+            prompt: "look into the cache key path",
+            subagent_type: "general",
+            model_tier: "fast",
+          },
+          {
+            sessionID: chat.id,
+            messageID: assistant.id,
+            agent: "build",
+            abort: new AbortController().signal,
+            extra: { promptOps },
+            messages: [],
+            metadata: () => Effect.void,
+            ask: () => Effect.void,
+          },
+        )
+
+        expect(String(seen?.model?.providerID)).toBe("anthropic")
+        expect(String(seen?.model?.modelID)).toBe("claude-haiku-4-5")
+      }),
+    {
+      config: {
+        experimental: {
+          adaptive_subagent_models: true,
+        },
+        agent: {
+          general: {
+            small_model: "anthropic/claude-haiku-4-5",
+          },
+        },
+      },
+    },
+  )
+
+  it.instance(
+    "model_tier advanced uses agent advanced_model when adaptive mode is enabled",
+    () =>
+      Effect.gen(function* () {
+        const { chat, assistant } = yield* seed()
+        const tool = yield* TaskTool
+        const def = yield* tool.init()
+        let seen: SessionPrompt.PromptInput | undefined
+        const promptOps = stubOps({ onPrompt: (input) => (seen = input) })
+
+        yield* def.execute(
+          {
+            description: "inspect bug",
+            prompt: "look into the cache key path",
+            subagent_type: "general",
+            model_tier: "advanced",
+          },
+          {
+            sessionID: chat.id,
+            messageID: assistant.id,
+            agent: "build",
+            abort: new AbortController().signal,
+            extra: { promptOps },
+            messages: [],
+            metadata: () => Effect.void,
+            ask: () => Effect.void,
+          },
+        )
+
+        expect(String(seen?.model?.providerID)).toBe("anthropic")
+        expect(String(seen?.model?.modelID)).toBe("claude-opus-4-7")
+      }),
+    {
+      config: {
+        experimental: {
+          adaptive_subagent_models: true,
+        },
+        agent: {
+          general: {
+            advanced_model: "anthropic/claude-opus-4-7",
+          },
+        },
+      },
+    },
+  )
+
+  it.instance(
+    "model_tier is ignored when adaptive mode is disabled",
+    () =>
+      Effect.gen(function* () {
+        const { chat, assistant } = yield* seed()
+        const tool = yield* TaskTool
+        const def = yield* tool.init()
+        let seen: SessionPrompt.PromptInput | undefined
+        const promptOps = stubOps({ onPrompt: (input) => (seen = input) })
+
+        yield* def.execute(
+          {
+            description: "inspect bug",
+            prompt: "look into the cache key path",
+            subagent_type: "general",
+            model_tier: "fast",
+          },
+          {
+            sessionID: chat.id,
+            messageID: assistant.id,
+            agent: "build",
+            abort: new AbortController().signal,
+            extra: { promptOps },
+            messages: [],
+            metadata: () => Effect.void,
+            ask: () => Effect.void,
+          },
+        )
+
+        expect(seen?.model?.providerID).toBe(ref.providerID)
+        expect(seen?.model?.modelID).toBe(ref.modelID)
+      }),
+    {
+      config: {
+        agent: {
+          general: {
+            small_model: "anthropic/claude-haiku-4-5",
+          },
+        },
+      },
+    },
+  )
+
   it.instance("promotes a running foreground task without restarting it", () =>
     Effect.gen(function* () {
       const jobs = yield* BackgroundJob.Service

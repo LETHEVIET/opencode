@@ -5,8 +5,10 @@ import { SessionV1 } from "@opencode-ai/core/v1/session"
 import { BackgroundJob } from "@/background/job"
 import { Session } from "@/session/session"
 import { SessionID, MessageID } from "../session/schema"
+import { ProviderV2 } from "@opencode-ai/core/provider"
 import { MessageV2 } from "../session/message-v2"
 import { Agent } from "../agent/agent"
+import { Provider } from "@/provider/provider"
 import { deriveSubagentSessionPermission } from "../agent/subagent-permissions"
 import type { SessionPrompt } from "../session/prompt"
 import { Config } from "@/config/config"
@@ -61,6 +63,28 @@ export const Parameters = Schema.Struct({
   }),
 })
 
+const AdaptiveBaseParameters = Schema.Struct({
+  ...BaseParameterFields,
+  model_tier: Schema.optional(Schema.Literals("fast", "default", "advanced")).annotate({
+    description:
+      "Model tier: 'fast' for cheap scan/find work, 'advanced' for hard reasoning, omit for the agent's default model",
+  }),
+})
+
+const AdaptiveParameters = Schema.Struct({
+  ...BaseParameterFields,
+  background: Schema.optional(Schema.Boolean).annotate({
+    description:
+      "Run the agent in the background. You will be notified when it completes. DO NOT sleep, poll, or proactively check on its progress",
+  }),
+  model_tier: Schema.optional(Schema.Literals("fast", "default", "advanced")).annotate({
+    description:
+      "Model tier: 'fast' for cheap scan/find work, 'advanced' for hard reasoning, omit for the agent's default model",
+  }),
+})
+
+type TaskParameters = Schema.Schema.Type<typeof Parameters> | Schema.Schema.Type<typeof AdaptiveParameters>
+
 function renderOutput(input: {
   sessionID: SessionID
   state: "running" | "completed" | "error"
@@ -88,9 +112,10 @@ export const TaskTool = Tool.define(
     const scope = yield* Scope.Scope
     const flags = yield* RuntimeFlags.Service
     const database = yield* Database.Service
+    const provider = yield* Provider.Service
 
     const run = Effect.fn("TaskTool.execute")(function* (
-      params: Schema.Schema.Type<typeof Parameters>,
+      params: TaskParameters,
       ctx: Tool.Context,
     ) {
       const cfg = yield* config.get()
@@ -164,10 +189,35 @@ export const TaskTool = Tool.define(
       if (msg.info.role !== "assistant") return yield* Effect.fail(new Error("Not an assistant message"))
       const variant = msg.info.variant
 
-      const model = next.model ?? {
-        modelID: msg.info.modelID,
-        providerID: msg.info.providerID,
-      }
+      const adaptive = cfg.experimental?.adaptive_subagent_models === true
+      const parentProviderID = String(msg.info.providerID)
+
+      const resolveModel = Effect.fn("TaskTool.resolveModel")(function* (
+        tier: "fast" | "default" | "advanced",
+      ) {
+        if (tier === "fast") {
+          if (next.smallModel) return next.smallModel
+          const small = yield* provider.getSmallModel(ProviderV2.ID.make(parentProviderID))
+          if (small) return { providerID: small.providerID, modelID: small.id }
+        }
+        if (tier === "advanced") {
+          if (next.advancedModel) return next.advancedModel
+          const advanced = yield* provider.getAdvancedModel(ProviderV2.ID.make(parentProviderID))
+          if (advanced) return { providerID: advanced.providerID, modelID: advanced.id }
+        }
+        return next.model ?? {
+          modelID: msg.info.modelID,
+          providerID: msg.info.providerID,
+        }
+      })
+
+      const model =
+        adaptive && params.model_tier
+          ? yield* resolveModel(params.model_tier)
+          : next.model ?? {
+              modelID: msg.info.modelID,
+              providerID: msg.info.providerID,
+            }
       const metadata = {
         parentSessionId: ctx.sessionID,
         sessionId: nextSession.id,
@@ -333,14 +383,19 @@ export const TaskTool = Tool.define(
       )
     })
 
+    const cfg = yield* config.get()
+    const adaptive = cfg.experimental?.adaptive_subagent_models === true
+    const parameters = adaptive ? AdaptiveParameters : Parameters
+
     return {
       description: flags.experimentalBackgroundSubagents
         ? [DESCRIPTION, BACKGROUND_DESCRIPTION].join("\n\n")
         : DESCRIPTION,
-      parameters: Parameters,
-      jsonSchema: flags.experimentalBackgroundSubagents ? undefined : ToolJsonSchema.fromSchema(BaseParameters),
-      execute: (params: Schema.Schema.Type<typeof Parameters>, ctx: Tool.Context) =>
-        run(params, ctx).pipe(Effect.orDie),
+      parameters,
+      jsonSchema: flags.experimentalBackgroundSubagents
+        ? undefined
+        : ToolJsonSchema.fromSchema(adaptive ? AdaptiveBaseParameters : BaseParameters),
+      execute: (params: TaskParameters, ctx: Tool.Context) => run(params, ctx).pipe(Effect.orDie),
     }
   }),
 )

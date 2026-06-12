@@ -17,3 +17,5 @@ Usage notes:
 5. The agent's outputs should generally be trusted
 6. Clearly tell the agent whether you expect it to write code or just to do research (search, file reads, web fetches, etc.), since it is not aware of the user's intent. Tell it how to verify its work if possible (e.g., relevant test commands).
 7. If the agent description mentions that it should be used proactively, then you should try your best to use it without the user having to ask for it first. Use your judgement.
+
+When adaptive subagent models are enabled, use `model_tier: "fast"` for read-only exploration (grep, glob, file listing, light research). Use `model_tier: "advanced"` for complex debugging, architecture decisions, or high-stakes reasoning. Omit the field to use the agent's default model.

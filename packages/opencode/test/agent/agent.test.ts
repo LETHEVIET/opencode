@@ -242,6 +242,29 @@ it.instance(
 )
 
 it.instance(
+  "agent tier models are parsed from config",
+  () =>
+    Effect.gen(function* () {
+      const build = yield* load((svc) => svc.get("build"))
+      expect(build).toBeDefined()
+      expect(String(build?.smallModel?.providerID)).toBe("anthropic")
+      expect(String(build?.smallModel?.modelID)).toBe("claude-haiku-4-5")
+      expect(String(build?.advancedModel?.providerID)).toBe("anthropic")
+      expect(String(build?.advancedModel?.modelID)).toBe("claude-opus-4-7")
+    }),
+  {
+    config: {
+      agent: {
+        build: {
+          small_model: "anthropic/claude-haiku-4-5",
+          advanced_model: "anthropic/claude-opus-4-7",
+        },
+      },
+    },
+  },
+)
+
+it.instance(
   "agent disable removes agent from list",
   () =>
     Effect.gen(function* () {
