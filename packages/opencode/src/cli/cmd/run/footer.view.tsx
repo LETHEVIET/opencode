@@ -78,6 +78,7 @@ type RunFooterViewProps = {
   commands: () => RunCommand[] | undefined
   providers: () => RunProvider[] | undefined
   currentModel: () => RunInput["model"]
+  currentAdvisorModel: () => RunInput["advisorModel"]
   variants: () => string[]
   currentVariant: () => string | undefined
   state: () => FooterState
@@ -103,6 +104,7 @@ type RunFooterViewProps = {
   onRequestExit?: (fn: (() => boolean) | undefined) => void
   onExit: () => void
   onModelSelect: (model: NonNullable<RunInput["model"]>) => void
+  onAdvisorModelSelect: (model: NonNullable<RunInput["advisorModel"]>) => void
   onVariantSelect: (variant: string | undefined) => void
   onRows: (rows: number) => void
   onLayout: (input: { route: FooterPromptRoute; autocomplete: boolean; subagentRows: number }) => void
@@ -139,6 +141,7 @@ export function RunFooterView(props: RunFooterViewProps) {
   const commanding = createMemo(() => active().type === "prompt" && route().type === "command")
   const skilling = createMemo(() => active().type === "prompt" && route().type === "skill")
   const modeling = createMemo(() => active().type === "prompt" && route().type === "model")
+  const advisorModeling = createMemo(() => active().type === "prompt" && route().type === "advisor-model")
   const varianting = createMemo(() => active().type === "prompt" && route().type === "variant")
   const panel = createMemo(
     () =>
@@ -149,6 +152,7 @@ export function RunFooterView(props: RunFooterViewProps) {
       commanding() ||
       skilling() ||
       modeling() ||
+      advisorModeling() ||
       varianting(),
   )
   const selected = createMemo(() => {
@@ -295,6 +299,11 @@ export function RunFooterView(props: RunFooterViewProps) {
     props.onSubagentSelect?.(undefined)
   }
 
+  const openAdvisorModel = () => {
+    setRoute({ type: "advisor-model" })
+    props.onSubagentSelect?.(undefined)
+  }
+
   const openSkillMenu = () => {
     if (props.commands() && skills().length === 0) {
       return
@@ -375,6 +384,7 @@ export function RunFooterView(props: RunFooterViewProps) {
     onExitRequest: props.onExitRequest,
     onExit: props.onExit,
     onSkillMenu: openSkillMenu,
+    onAdvisorModel: openAdvisorModel,
     onRows: props.onRows,
     onStatus: props.onStatus,
   })
@@ -710,6 +720,7 @@ export function RunFooterView(props: RunFooterViewProps) {
                             variantCycle={variantCycle()}
                             onClose={closePanel}
                             onModel={openModel}
+                            onAdvisorModel={openAdvisorModel}
                             onEditor={() => {
                               closePanel()
                               void composer.openEditor()
@@ -759,6 +770,18 @@ export function RunFooterView(props: RunFooterViewProps) {
                             onClose={closePanel}
                             onSelect={(model) => {
                               props.onModelSelect(model)
+                              closePanel()
+                            }}
+                          />
+                        </Match>
+                        <Match when={advisorModeling()}>
+                          <RunModelSelectBody
+                            theme={theme}
+                            providers={props.providers}
+                            current={props.currentAdvisorModel}
+                            onClose={closePanel}
+                            onSelect={(model) => {
+                              props.onAdvisorModelSelect(model)
                               closePanel()
                             }}
                           />

@@ -78,6 +78,7 @@ type RunFooterOptions = {
   agentLabel: string
   modelLabel: string
   model: RunInput["model"]
+  advisorModel: RunInput["advisorModel"]
   variant: string | undefined
   first: boolean
   history?: RunPrompt[]
@@ -188,6 +189,8 @@ export class RunFooter implements FooterApi {
   private setProviders: Setter<RunProvider[] | undefined>
   private currentModel: Accessor<RunInput["model"]>
   private setCurrentModel: Setter<RunInput["model"]>
+  private currentAdvisorModel: Accessor<RunInput["advisorModel"]>
+  private setCurrentAdvisorModel: Setter<RunInput["advisorModel"]>
   private variants: Accessor<string[]>
   private setVariants: Setter<string[]>
   private currentVariant: Accessor<string | undefined>
@@ -267,6 +270,9 @@ export class RunFooter implements FooterApi {
     const [currentModel, setCurrentModel] = createSignal<RunInput["model"]>(options.model)
     this.currentModel = currentModel
     this.setCurrentModel = setCurrentModel
+    const [currentAdvisorModel, setCurrentAdvisorModel] = createSignal<RunInput["advisorModel"]>(options.advisorModel)
+    this.currentAdvisorModel = currentAdvisorModel
+    this.setCurrentAdvisorModel = setCurrentAdvisorModel
     const [variants, setVariants] = createSignal<string[]>([])
     this.variants = variants
     this.setVariants = setVariants
@@ -315,6 +321,7 @@ export class RunFooter implements FooterApi {
               commands: footer.commands,
               providers: footer.providers,
               currentModel: footer.currentModel,
+              currentAdvisorModel: footer.currentAdvisorModel,
               variants: footer.variants,
               currentVariant: footer.currentVariant,
               theme: footer.theme,
@@ -336,6 +343,7 @@ export class RunFooter implements FooterApi {
               onRequestExit: footer.setRequestExitHandler,
               onExit: () => footer.close(),
               onModelSelect: footer.handleModelSelect,
+              onAdvisorModelSelect: footer.handleAdvisorModelSelect,
               onVariantSelect: footer.handleVariantSelect,
               onRows: footer.syncRows,
               onLayout: footer.syncLayout,
@@ -706,9 +714,11 @@ export class RunFooter implements FooterApi {
               ? 1 + SKILL_ROWS
               : this.promptRoute.type === "model"
                 ? 1 + MODEL_ROWS
-                : this.promptRoute.type === "variant"
-                  ? 1 + VARIANT_ROWS
-                  : this.promptRoute.type === "queued-menu"
+                : this.promptRoute.type === "advisor-model"
+                  ? 1 + MODEL_ROWS
+                  : this.promptRoute.type === "variant"
+                    ? 1 + VARIANT_ROWS
+                    : this.promptRoute.type === "queued-menu"
                     ? 1 + this.subagentMenuRows
                     : this.promptRoute.type === "subagent-menu"
                       ? 1 + this.subagentMenuRows
@@ -861,6 +871,15 @@ export class RunFooter implements FooterApi {
         }
       })
       .catch(() => {})
+  }
+
+  private handleAdvisorModelSelect = (model: NonNullable<RunInput["advisorModel"]>): void => {
+    if (this.isClosed || !model) {
+      return
+    }
+
+    this.setCurrentAdvisorModel(model)
+    this.setNotice(`Advisor model set to ${modelInfo(this.providers(), model).model}`)
   }
 
   private handleVariantSelect = (variant: string | undefined): void => {

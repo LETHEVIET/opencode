@@ -63,6 +63,7 @@ export type LifecycleInput = {
   history: RunPrompt[]
   agent: string | undefined
   model: RunInput["model"]
+  advisorModel: RunInput["advisorModel"]
   variant: string | undefined
   tuiConfig: RunTuiConfig
   backgroundSubagents: boolean
@@ -237,6 +238,7 @@ export async function createRuntimeLifecycle(input: LifecycleInput): Promise<Lif
       sessionID: input.getSessionID ?? (() => input.sessionID),
       ...labels,
       model: input.model,
+      advisorModel: input.advisorModel,
       variant: input.variant,
       first: input.first,
       history: input.history,

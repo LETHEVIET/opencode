@@ -30,7 +30,7 @@ export { runPromptQueue } from "./runtime.queue"
 
 type BootContext = Pick<
   RunInput,
-  "sdk" | "directory" | "sessionID" | "sessionTitle" | "resume" | "agent" | "model" | "variant"
+  "sdk" | "directory" | "sessionID" | "sessionTitle" | "resume" | "agent" | "model" | "advisorModel" | "variant"
 >
 
 type CreateSessionInput = {
@@ -66,6 +66,7 @@ type RunLocalInput = {
   createSession?: CreateSession
   agent: RunInput["agent"]
   model: RunInput["model"]
+  advisorModel: RunInput["advisorModel"]
   variant: RunInput["variant"]
   files: RunInput["files"]
   initialInput?: string
@@ -120,6 +121,7 @@ type RuntimeState = {
   shown: boolean
   aborting: boolean
   model: RunInput["model"]
+  advisorModel: RunInput["advisorModel"]
   providers: RunProvider[]
   variants: string[]
   limits: Record<string, number>
@@ -198,6 +200,7 @@ async function runInteractiveRuntime(input: RunRuntimeInput, deps: RunRuntimeDep
     shown: !session.first,
     aborting: false,
     model: ctx.model,
+    advisorModel: ctx.advisorModel,
     providers: [],
     variants: [],
     limits: {},
@@ -241,6 +244,7 @@ async function runInteractiveRuntime(input: RunRuntimeInput, deps: RunRuntimeDep
     history: session.history,
     agent: state.agent,
     model: state.model,
+    advisorModel: state.advisorModel,
     variant: state.activeVariant,
     tuiConfig,
     backgroundSubagents: input.backgroundSubagents,
@@ -777,6 +781,7 @@ export async function runInteractiveLocalMode(input: RunLocalInput): Promise<voi
         resume: false,
         agent: input.agent,
         model: input.model,
+        advisorModel: input.advisorModel,
         variant: input.variant,
       }
     },
@@ -805,6 +810,7 @@ export async function runInteractiveMode(
         resume: input.resume,
         agent: input.agent,
         model: input.model,
+        advisorModel: input.advisorModel,
         variant: input.variant,
       }),
       createSession: createSessionResolver(input.createSession),

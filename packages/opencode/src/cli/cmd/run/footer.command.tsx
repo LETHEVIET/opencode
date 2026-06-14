@@ -14,6 +14,7 @@ type PanelEntry = RunFooterMenuItem & {
 
 type CommandEntry =
   | (PanelEntry & { action: "model" })
+  | (PanelEntry & { action: "advisor-model" })
   | (PanelEntry & { action: "editor" })
   | (PanelEntry & { action: "skill" })
   | (PanelEntry & { action: "queued" })
@@ -340,6 +341,7 @@ export function RunCommandMenuBody(props: {
   variantCycle: string
   onClose: () => void
   onModel: () => void
+  onAdvisorModel: () => void
   onEditor: () => void
   onSkill: () => void
   onSubagent: () => void
@@ -408,6 +410,13 @@ export function RunCommandMenuBody(props: {
         category: "Agent",
         display: "Switch model",
       },
+      {
+        action: "advisor-model",
+        category: "Agent",
+        display: "Choose advisor model",
+        footer: "/adaptive",
+        keywords: "/adaptive advisor model adaptive",
+      },
       ...(props.queued().length > 0
         ? [
             {
@@ -471,6 +480,11 @@ export function RunCommandMenuBody(props: {
   const pick = (item: CommandEntry) => {
     if (item.action === "model") {
       props.onModel()
+      return
+    }
+
+    if (item.action === "advisor-model") {
+      props.onAdvisorModel()
       return
     }
 

@@ -37,6 +37,7 @@ import { SyncProvider, useSync } from "./context/sync"
 import { DataProvider } from "./context/data"
 import { LocalProvider, useLocal } from "./context/local"
 import { DialogModel } from "./component/dialog-model"
+import { DialogAdvisorModel } from "./component/dialog-advisor-model"
 import { useConnected } from "./component/use-connected"
 import { DialogMcp } from "./component/dialog-mcp"
 import { DialogStatus } from "./component/dialog-status"
@@ -622,6 +623,15 @@ function App(props: { onSnapshot?: () => Promise<string[]>; pluginHost: TuiPlugi
         slashAliases: ["mo"],
         run: () => {
           dialog.replace(() => <DialogModel />)
+        },
+      },
+      {
+        name: "adaptive.pick",
+        title: "Choose advisor model",
+        category: "Agent",
+        slashName: "adaptive",
+        run: () => {
+          dialog.replace(() => <DialogAdvisorModel />)
         },
       },
       {

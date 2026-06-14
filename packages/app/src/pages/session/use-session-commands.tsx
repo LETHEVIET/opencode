@@ -255,6 +255,12 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
     })
   }
 
+  const chooseAdvisorModel = () => {
+    void import("@/components/dialog-select-advisor-model").then((x) => {
+      dialog.show(() => <x.DialogSelectAdvisorModel />)
+    })
+  }
+
   const chooseMcp = () => {
     void import("@/components/dialog-select-mcp").then((x) => {
       dialog.show(() => <x.DialogSelectMcp />)
@@ -516,6 +522,14 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
       keybind: "mod+'",
       slash: "model",
       onSelect: chooseModel,
+    }),
+    modelCommand({
+      id: "model.advisor.choose",
+      title: language.t("command.model.advisor.choose"),
+      description: language.t("command.model.advisor.choose.description"),
+      slash: "adaptive",
+      disabled: !params.id,
+      onSelect: chooseAdvisorModel,
     }),
     modelCommand({
       id: "model.variant.cycle",

@@ -17,13 +17,19 @@ const isFree = (provider: string, cost: { input: number } | undefined) =>
   provider === "opencode" && (!cost || cost.input === 0)
 
 type ModelState = ReturnType<typeof useLocal>["model"]
+type ModelListState = {
+  list: ModelState["list"]
+  visible: ModelState["visible"]
+  current: ModelState["current"]
+  set: ModelState["set"]
+}
 
 const ModelList: Component<{
   provider?: string
   class?: string
   onSelect: () => void
   action?: JSX.Element
-  model?: ModelState
+  model?: ModelListState
 }> = (props) => {
   const model = props.model ?? useLocal().model
   const language = useLanguage()
@@ -196,7 +202,7 @@ export function ModelSelectorPopover(props: {
   )
 }
 
-export const DialogSelectModel: Component<{ provider?: string; model?: ModelState }> = (props) => {
+export const DialogSelectModel: Component<{ provider?: string; model?: ModelListState; title?: string }> = (props) => {
   const dialog = useDialog()
   const language = useLanguage()
 
@@ -214,7 +220,7 @@ export const DialogSelectModel: Component<{ provider?: string; model?: ModelStat
 
   return (
     <Dialog
-      title={language.t("dialog.model.select.title")}
+      title={props.title ?? language.t("dialog.model.select.title")}
       action={
         <Button class="h-7 -my-1 text-14-medium" icon="plus-small" tabIndex={-1} onClick={provider}>
           {language.t("command.provider.connect")}

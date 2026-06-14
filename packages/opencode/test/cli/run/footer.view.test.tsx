@@ -158,6 +158,7 @@ async function renderFooter(
     theme?: () => RunTheme
     providers?: RunProvider[]
     currentModel?: RunInput["model"]
+    currentAdvisorModel?: RunInput["advisorModel"]
     currentVariant?: string
     subagents?: FooterSubagentState
     backgroundSubagents?: boolean
@@ -191,6 +192,7 @@ async function renderFooter(
           commands={() => input.commands ?? []}
           providers={() => input.providers}
           currentModel={() => input.currentModel}
+          currentAdvisorModel={() => input.currentAdvisorModel}
           variants={() => []}
           currentVariant={() => input.currentVariant}
           state={state}
@@ -210,6 +212,7 @@ async function renderFooter(
           onInputClear={() => {}}
           onExit={() => {}}
           onModelSelect={() => {}}
+          onAdvisorModelSelect={() => {}}
           onVariantSelect={() => {}}
           onRows={() => {}}
           onLayout={() => {}}
@@ -377,6 +380,7 @@ test("direct command panel renders grouped command palette", async () => {
           variantCycle="ctrl+t"
           onClose={() => {}}
           onModel={() => {}}
+          onAdvisorModel={() => {}}
           onEditor={() => {}}
           onSkill={() => {}}
           onSubagent={() => {}}
@@ -518,6 +522,7 @@ test("direct command panel shows subagent entry when available", async () => {
           variantCycle="ctrl+t"
           onClose={() => {}}
           onModel={() => {}}
+          onAdvisorModel={() => {}}
           onEditor={() => {}}
           onSkill={() => {}}
           onSubagent={() => {}}
@@ -566,6 +571,7 @@ test("direct command panel keeps completed subagents available", async () => {
           variantCycle="ctrl+t"
           onClose={() => {}}
           onModel={() => {}}
+          onAdvisorModel={() => {}}
           onEditor={() => {}}
           onSkill={() => {}}
           onSubagent={() => {}}
@@ -941,6 +947,7 @@ test("direct footer shows editable prompts and additional queued work while runn
             providerID: "opencode",
             modelID: "a-model-name-long-enough-to-force-responsive-truncation",
           })}
+          currentAdvisorModel={() => undefined}
           variants={() => []}
           currentVariant={() => undefined}
           state={state}
@@ -963,6 +970,7 @@ test("direct footer shows editable prompts and additional queued work while runn
           onInputClear={() => {}}
           onExit={() => {}}
           onModelSelect={() => {}}
+          onAdvisorModelSelect={() => {}}
           onVariantSelect={() => {}}
           onRows={() => {}}
           onLayout={() => {}}

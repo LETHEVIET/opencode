@@ -194,6 +194,7 @@ describe("run interactive runtime", () => {
           providerID: "openai",
           modelID: "gpt-5",
         },
+        advisorModel: undefined,
         variant: undefined,
         files: [],
         thinking: true,

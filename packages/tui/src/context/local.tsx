@@ -140,6 +140,10 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
             modelID: string
           }
         >
+        advisorModel?: {
+          providerID: string
+          modelID: string
+        }
         recent: {
           providerID: string
           modelID: string
@@ -152,6 +156,7 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
       }>({
         ready: false,
         model: {},
+        advisorModel: undefined,
         recent: [],
         favorite: [],
         variant: {},
@@ -172,6 +177,7 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
           recent: modelStore.recent,
           favorite: modelStore.favorite,
           variant: modelStore.variant,
+          advisorModel: modelStore.advisorModel,
         })
       }
 
@@ -181,6 +187,15 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
           const value = x as Record<string, unknown>
           if (Array.isArray(value.recent)) setModelStore("recent", value.recent)
           if (Array.isArray(value.favorite)) setModelStore("favorite", value.favorite)
+          if (typeof value.advisorModel === "object" && value.advisorModel !== null) {
+            const advisorModel = value.advisorModel as { providerID?: string; modelID?: string }
+            if (advisorModel.providerID && advisorModel.modelID) {
+              setModelStore("advisorModel", {
+                providerID: advisorModel.providerID,
+                modelID: advisorModel.modelID,
+              })
+            }
+          }
           if (typeof value.variant === "object" && value.variant !== null)
             setModelStore("variant", value.variant as Record<string, string | undefined>)
         })
@@ -398,6 +413,45 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
               return
             }
             this.set(variants[index + 1])
+          },
+        },
+        advisorModel: {
+          current() {
+            const value = modelStore.advisorModel
+            if (!value || !isModelValid(value)) return undefined
+            return value
+          },
+          parsed() {
+            const value = this.current()
+            if (!value) {
+              return {
+                provider: "No advisor model selected",
+                model: "Select a model with /adaptive",
+              }
+            }
+            const provider = sync.data.provider.find((item) => item.id === value.providerID)
+            const info = provider?.models[value.modelID]
+            return {
+              provider: provider?.name ?? value.providerID,
+              model: info?.name ?? value.modelID,
+            }
+          },
+          set(model: { providerID: string; modelID: string }, options?: { recent?: boolean }) {
+            if (!isModelValid(model)) {
+              toast.show({
+                message: `Model ${model.providerID}/${model.modelID} is not valid`,
+                variant: "warning",
+                duration: 3000,
+              })
+              return
+            }
+            batch(() => {
+              setModelStore("advisorModel", model)
+              if (options?.recent) {
+                setModelStore("recent", recentModels(model, modelStore.recent))
+              }
+              save()
+            })
           },
         },
       }

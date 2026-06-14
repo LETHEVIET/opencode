@@ -17,6 +17,7 @@ export type ModelKey = { providerID: string; modelID: string; variant?: string }
 type State = {
   agent?: string
   model?: ModelKey
+  advisorModel?: ModelKey
   variant?: string | null
 }
 
@@ -50,6 +51,7 @@ const clone = (value: State | undefined) => {
   return {
     ...value,
     model: value.model ? { ...value.model } : undefined,
+    advisorModel: value.advisorModel ? { ...value.advisorModel } : undefined,
   } satisfies State
 }
 
@@ -362,9 +364,31 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
       },
     }
 
+    const advisorModel = {
+      current() {
+        const item = scope()?.advisorModel
+        if (!item) return
+        return models.find(item)
+      },
+      list: models.list,
+      set(item: ModelKey | undefined, options?: { recent?: boolean }) {
+        batch(() => {
+          write({ advisorModel: item })
+          if (!item) return
+          models.setVisibility(item, true)
+          if (!options?.recent) return
+          models.recent.push(item)
+        })
+      },
+      visible(item: ModelKey) {
+        return models.visible(item)
+      },
+    }
+
     const result = {
       slug: createMemo(() => base64Encode(sdk.directory)),
       model,
+      advisorModel,
       agent,
       session: {
         reset() {
